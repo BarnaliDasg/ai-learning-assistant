@@ -60,11 +60,24 @@ def ask_question(data: Question):
     # Step 1: Retrieve relevant chunks from ChromaDB
     results = search_chunks(data.question)
 
-    if not results or not results["documents"][0]:
+    
+   
+    if not results:
         raise HTTPException(
             status_code=404,
             detail="No documents found. Upload a PDF first."
         )
+
+    if not results["documents"][0]:
+        return {
+            "question": data.question,
+            "answer": (
+                "The uploaded documents do not contain enough "
+                "relevant information to answer your question."
+            ),
+            "sources": []
+        }
+
 
     # Step 2: Prepare context and collect source pages
     context_parts = []
@@ -213,15 +226,25 @@ async def upload_pdf(file: UploadFile = File(...)):
 
 # Search uploaded documents
 @app.post("/search")
+
 def search_documents(data: Question):
 
     results = search_chunks(data.question)
 
-    if not results or not results["documents"][0]:
+    # Check whether any PDFs have been uploaded
+    if not results:
         raise HTTPException(
             status_code=404,
             detail="No documents found. Upload a PDF first."
         )
+
+    # Check whether relevant chunks were retrieved
+    if not results["documents"][0]:
+
+        return {
+            "question": data.question,
+            "results": []
+        }
 
     retrieved_documents = []
 
@@ -240,7 +263,6 @@ def search_documents(data: Question):
         "question": data.question,
         "results": retrieved_documents
     }
-
 
 # List uploaded documents
 @app.get("/documents")

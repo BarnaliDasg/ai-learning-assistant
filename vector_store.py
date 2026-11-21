@@ -79,6 +79,7 @@ def get_retrieval_count(query):
 
     return 3
 
+
 def search_chunks(query, n_results=None):
 
     # Check whether the database contains records
@@ -87,20 +88,127 @@ def search_chunks(query, n_results=None):
     if total_records == 0:
         return None
 
-    # Decide how many chunks to retrieve
-    if n_results is None:
-        n_results = get_retrieval_count(query)
-
-    # Convert the user's question into an embedding
+    # Generate the question embedding once
     query_embedding = generate_embeddings([query])
 
-    # Search ChromaDB for similar vectors
-    results = collection.query(
-        query_embeddings=query_embedding.tolist(),
-        n_results=min(n_results, total_records)
+    # Decide whether this is a comparison question
+    query_lower = query.lower()
+
+    comparison_keywords = [
+        "compare",
+        "comparison",
+        "difference",
+        "differences",
+        "versus",
+        "vs",
+        "both"
+    ]
+
+    is_comparison = any(
+        keyword in query_lower
+        for keyword in comparison_keywords
     )
 
-    return results
+    
+    if not is_comparison:
+
+        if n_results is None:
+            n_results = get_retrieval_count(query)
+
+        results = collection.query(
+            query_embeddings=query_embedding.tolist(),
+            n_results=min(n_results, total_records)
+        )
+
+        # Apply experimental relevance filtering
+        relevance_threshold = 0.56
+
+        relevant_indices = [
+            i
+            for i, distance in enumerate(results["distances"][0])
+            if distance <= relevance_threshold
+        ]
+
+        for key in results:
+            if key in ["ids", "documents", "metadatas", "distances"]:
+                results[key][0] = [
+                    results[key][0][i]
+                    for i in relevant_indices
+                ]
+
+        return results
+
+    # Balanced retrieval for comparison questions
+    documents = list_documents()
+
+    results_by_document = []
+
+    for filename in documents:
+
+        # Count chunks belonging to this document
+        document_records = collection.get(
+            where={"source": filename},
+            include=["metadatas"]
+        )
+
+        document_count = len(document_records["ids"])
+
+        if document_count == 0:
+            continue
+
+        # Retrieve up to 4 relevant chunks from each document
+        result = collection.query(
+            query_embeddings=query_embedding.tolist(),
+            n_results=min(4, document_count),
+            where={"source": filename}
+        )
+
+        results_by_document.append(result)
+
+    # Combine results from all documents
+    combined = {
+        "ids": [[]],
+        "documents": [[]],
+        "metadatas": [[]],
+        "distances": [[]]
+    }
+
+    for result in results_by_document:
+
+        for key in combined:
+            combined[key][0].extend(result[key][0])
+
+    # Sort all retrieved chunks by similarity
+    sorted_indices = sorted(
+        range(len(combined["distances"][0])),
+        key=lambda i: combined["distances"][0][i]
+    )
+
+    
+    for key in combined:
+        combined[key][0] = [
+            combined[key][0][i]
+            for i in sorted_indices
+        ]
+
+    # Remove chunks that are too far from the query
+    relevance_threshold = 0.56
+
+    relevant_indices = [
+        i
+        for i, distance in enumerate(combined["distances"][0])
+        if distance <= relevance_threshold
+    ]
+
+    for key in combined:
+        combined[key][0] = [
+            combined[key][0][i]
+            for i in relevant_indices
+        ]
+
+    return combined
+
+
 
 def list_documents():
     """
