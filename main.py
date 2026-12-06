@@ -1,7 +1,14 @@
-
+from chat_service import (
+    create_conversation,
+    get_conversations,
+    get_messages,
+    delete_conversation,
+    save_message,
+    update_conversation_title
+)
 import os
 from io import BytesIO
-
+import json
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -48,7 +55,7 @@ app.add_middleware(
 # Request model
 class Question(BaseModel):
     question: str
-
+    conversation_id: int | None = None
 
 @app.get("/")
 def home():
@@ -64,86 +71,189 @@ def health_check():
     }
 
 
-# RAG question-answering endpoint
+# Create a new conversation
+@app.post("/chats")
+def create_new_chat():
+
+    conversation_id = create_conversation()
+
+    return {
+        "message": "New conversation created",
+        "conversation_id": conversation_id,
+        "title": "New Chat"
+    }
+
+
+# Get all conversations
+@app.get("/chats")
+def list_chats():
+
+    conversations = get_conversations()
+
+    return {
+        "total_chats": len(conversations),
+        "chats": conversations
+    }
+
+
+# Get messages from a specific conversation
+@app.get("/chats/{conversation_id}")
+def get_chat_history(conversation_id: int):
+
+    conversations = get_conversations()
+
+    conversation = next(
+        (chat for chat in conversations if chat["id"] == conversation_id),
+        None
+    )
+
+    if conversation is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Conversation not found"
+        )
+
+    messages = get_messages(conversation_id)
+
+    return {
+        "conversation": conversation,
+        "messages": messages
+    }
+
+
+# Delete a conversation
+@app.delete("/chats/{conversation_id}")
+def remove_chat(conversation_id: int):
+
+    deleted = delete_conversation(conversation_id)
+
+    if not deleted:
+        raise HTTPException(
+            status_code=404,
+            detail="Conversation not found"
+        )
+
+    return {
+        "message": "Conversation deleted successfully",
+        "conversation_id": conversation_id
+    }
+
+
+
+# RAG question-answering endpoint with conversation memory
 @app.post("/ask")
 def ask_question(data: Question):
 
-    # Step 1: Retrieve relevant chunks from ChromaDB
-    results = search_chunks(data.question)
+    # Step 1: Create a conversation if no ID was provided
+    conversation_id = data.conversation_id
 
-    
-   
-    if not results:
+    if conversation_id is None:
+        conversation_id = create_conversation()
+
+    # Step 2: Verify that the conversation exists
+    conversations = get_conversations()
+
+    conversation = next(
+        (chat for chat in conversations
+         if chat["id"] == conversation_id),
+        None
+    )
+
+    if conversation is None:
         raise HTTPException(
             status_code=404,
-            detail="No documents found. Upload a PDF first."
+            detail="Conversation not found"
         )
 
-    if not results["documents"][0]:
-        return {
-            "question": data.question,
-            "answer": (
-                "The uploaded documents do not contain enough "
-                "relevant information to answer your question."
-            ),
-            "sources": []
-        }
+    # Step 3: Save the user's question
+    save_message(
+        conversation_id,
+        "user",
+        data.question
+    )
 
+    # Step 4: Retrieve relevant PDF chunks
+    results = search_chunks(data.question)
 
-    # Step 2: Prepare context and collect source pages
     context_parts = []
     source_pages = {}
 
-    for i, document in enumerate(results["documents"][0]):
+    if results and results["documents"][0]:
 
-        metadata = results["metadatas"][0][i]
+        for i, document in enumerate(results["documents"][0]):
 
-        source = metadata["source"]
-        page = metadata.get("page")
+            metadata = results["metadatas"][0][i]
 
-        page_label = page if page is not None else "Unknown"
+            source = metadata["source"]
+            page = metadata.get("page")
 
-        context_parts.append(
-            f"Source: {source}, Page: {page_label}\n{document}"
-        )
+            page_label = page if page is not None else "Unknown"
 
-        if source not in source_pages:
-            source_pages[source] = set()
+            context_parts.append(
+                f"Source: {source}, Page: {page_label}\n{document}"
+            )
 
-        if page is not None:
-            source_pages[source].add(page)
+            if source not in source_pages:
+                source_pages[source] = set()
+
+            if page is not None:
+                source_pages[source].add(page)
 
     context = "\n\n".join(context_parts)
 
-    # Step 3: Create a RAG prompt
+    # Step 5: Retrieve previous conversation messages
+    history = get_messages(conversation_id)
+
+    # Exclude the current question and limit history
+    previous_messages = history[:-1][-10:]
+
+    history_text = ""
+
+    for message in previous_messages:
+        history_text += (
+            f"{message['role'].upper()}: "
+            f"{message['content']}\n"
+        )
+
+    # Step 6: Build the prompt
     prompt = f"""
     You are an AI Learning Assistant.
 
-    Answer the user's question using ONLY the context
-    provided below.
+    Answer the user's question using the uploaded
+    document context and conversation history.
 
-    If the answer is not available in the context,
-    clearly say that the uploaded documents do not
-    contain enough information.
+    IMPORTANT RULES:
+    - Use document context as the factual source.
+    - Use conversation history to understand follow-up questions.
+    - Never invent facts.
+    - If the documents do not contain enough information,
+      clearly say so.
+    - Do not treat previous assistant answers as verified
+      document evidence.
 
-    Do not invent facts.
+    CONVERSATION HISTORY:
+    {history_text}
 
-    CONTEXT:
-    {context}
+    DOCUMENT CONTEXT:
+    {context if context else "No relevant document information found."}
 
-    USER QUESTION:
+    CURRENT USER QUESTION:
     {data.question}
 
     Provide a clear and helpful answer.
     """
 
-    # Step 4: Send context and question to Gemini
+    # Step 7: Generate the answer
     response = client.models.generate_content(
         model="gemini-3.5-flash-lite",
         contents=prompt
     )
 
-    # Step 5: Format source references
+    answer = response.text or (
+        "I couldn't generate an answer. Please try again."
+    )
+
+    # Step 8: Format source references
     sources = []
 
     for filename, pages in source_pages.items():
@@ -152,10 +262,25 @@ def ask_question(data: Question):
             "pages": sorted(pages)
         })
 
-    # Step 6: Return answer and sources
+    # Step 9: Save the assistant response
+    save_message(
+        conversation_id,
+        "assistant",
+        answer,
+        sources
+    )
+
+    # Step 10: Set the conversation title from the first question
+    if len(history) == 1:
+        update_conversation_title(
+            conversation_id,
+            data.question[:60]
+        )
+
     return {
+        "conversation_id": conversation_id,
         "question": data.question,
-        "answer": response.text,
+        "answer": answer,
         "sources": sources
     }
 

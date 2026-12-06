@@ -33,6 +33,20 @@
 
             <hr>
 
+            <!-- New Chat -->
+            <button id="newChatBtn" class="btn btn-primary w-100 mb-3">
+                + New Chat
+            </button>
+
+            <!-- Chat History -->
+            <h5>Chat History</h5>
+
+            <ul id="chatList" class="document-list">
+                <li class="text-muted">Loading chats...</li>
+            </ul>
+
+            <hr>
+
             <!-- PDF Upload -->
             <h5>Upload Documents</h5>
 
@@ -64,8 +78,11 @@
 
             <!-- Header -->
             <header class="chat-header">
-                <h4>Document Assistant</h4>
-                <span>Ask questions from your uploaded PDFs</span>
+                <h4 id="chatTitle">New Chat</h4>
+
+                <span>
+                    Ask questions from your uploaded PDFs
+                </span>
             </header>
 
 
@@ -106,6 +123,8 @@
 
 
     <!-- JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
     <script src="script.js"></script>
 
 </body>

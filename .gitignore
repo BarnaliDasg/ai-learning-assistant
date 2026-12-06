@@ -2,3 +2,7 @@
 __pycache__/
 .env
 chroma_db/
+
+.pytest_cache/
+*.py[cod]
+*.log
