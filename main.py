@@ -3,6 +3,7 @@ import os
 from io import BytesIO
 
 from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from pypdf import PdfReader
 from dotenv import load_dotenv
@@ -32,7 +33,17 @@ client = genai.Client(api_key=api_key)
 
 # Initialize FastAPI
 app = FastAPI(title="AI Learning Assistant")
-
+# Configure CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://127.0.0.1:5500",
+        "http://localhost:5500"
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Request model
 class Question(BaseModel):

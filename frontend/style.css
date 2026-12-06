@@ -1,0 +1,268 @@
+
+/* General Reset */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f5f6fa;
+    color: #25243a;
+}
+
+/* Main Layout */
+.app-container {
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* Sidebar */
+.sidebar {
+    width: 300px;
+    background-color: #ffffff;
+    padding: 25px;
+    border-right: 1px solid #e5e5ef;
+    overflow-y: auto;
+}
+
+.sidebar h3 {
+    color: #6547c8;
+    font-weight: bold;
+    font-size: 22px;
+}
+
+.sidebar-description {
+    color: #777;
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+.sidebar h5 {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 12px;
+}
+
+.sidebar hr {
+    margin: 25px 0;
+    border-color: #e5e5ef;
+}
+
+.sidebar .btn {
+    background-color: #6547c8;
+    border: none;
+}
+
+.sidebar .btn:hover {
+    background-color: #5034aa;
+}
+
+/* Document List */
+.document-list {
+    list-style: none;
+    padding: 0;
+}
+
+.document-list li {
+    background-color: #f5f3fc;
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+/* Chat Container */
+.chat-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background-color: #f8f8fc;
+}
+
+/* Chat Header */
+.chat-header {
+    background-color: #ffffff;
+    padding: 22px 30px;
+    border-bottom: 1px solid #e5e5ef;
+}
+
+.chat-header h4 {
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.chat-header span {
+    font-size: 13px;
+    color: #777;
+}
+
+/* Chat Messages */
+.chat-messages {
+    flex: 1;
+    padding: 30px;
+    overflow-y: auto;
+}
+
+.welcome-message {
+    text-align: center;
+    margin: 100px auto;
+    max-width: 450px;
+}
+
+.welcome-message h2 {
+    color: #6547c8;
+    margin-bottom: 15px;
+}
+
+.welcome-message p {
+    color: #777;
+    line-height: 1.6;
+}
+
+/* Chat Input */
+.chat-input-area {
+    display: flex;
+    gap: 12px;
+    padding: 20px 30px;
+    background-color: #ffffff;
+    border-top: 1px solid #e5e5ef;
+}
+
+.chat-input-area input {
+    padding: 13px;
+    border-radius: 10px;
+}
+
+.chat-input-area button {
+    background-color: #6547c8;
+    border: none;
+    padding: 0 25px;
+}
+
+.chat-input-area button:hover {
+    background-color: #5034aa;
+}
+
+/* Chat Message Bubbles */
+.user-message {
+    background-color: #6547c8;
+    color: white;
+    padding: 13px 18px;
+    border-radius: 14px 14px 2px 14px;
+    max-width: 70%;
+    margin: 15px 0 15px auto;
+    overflow-wrap: anywhere;
+}
+
+.ai-message {
+    background-color: #ffffff;
+    color: #25243a;
+    padding: 15px 18px;
+    border-radius: 14px 14px 14px 2px;
+    max-width: 75%;
+    margin: 15px auto 15px 0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    overflow-wrap: anywhere;
+}
+
+/* Source References */
+.source-reference {
+    font-size: 12px;
+    color: #6547c8;
+    margin-top: 10px;
+}
+
+/* Mobile Layout */
+@media (max-width: 768px) {
+
+    .sidebar {
+        width: 220px;
+        padding: 15px;
+    }
+
+    .chat-messages {
+        padding: 15px;
+    }
+
+    .chat-input-area {
+        padding: 15px;
+    }
+
+    .user-message,
+    .ai-message {
+        max-width: 90%;
+    }
+}
+
+.ai-message p {
+    line-height: 1.7;
+    margin-bottom: 10px;
+}
+
+.ai-message h6 {
+    color: #6547c8;
+    font-size: 15px;
+}
+
+.ai-message ul {
+    padding-left: 22px;
+    margin-bottom: 12px;
+}
+
+.ai-message li {
+    line-height: 1.7;
+    margin-bottom: 6px;
+}
+
+.source-reference {
+    border-top: 1px solid #eeeeee;
+    padding-top: 12px;
+    margin-top: 15px;
+}
+
+
+/* Document Item */
+.document-list .document-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background-color: #f5f3fc;
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+}
+
+/* Document Name */
+.document-list .document-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+/* Delete Button */
+.document-list .delete-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: #dc3545;
+    font-size: 23px;
+    font-weight: bold;
+    line-height: 1;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.document-list .delete-btn:hover {
+    background-color: #ffe5e8;
+    color: #a71d2a;
+}
+
+
